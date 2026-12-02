@@ -1,4 +1,4 @@
-# Table A5. Early-career controls
+# Table S5. Early-career controls
 library(arrow)
 library(data.table)
 library(fixest)
@@ -17,7 +17,7 @@ papers <- papers[!is.na(early_row)]
 early_row <- early_row[!is.na(early_row)]
 stopifnot(nrow(papers) == 84205769L)
 
-# All models use paper weights and cluster by author and paper.
+# Weights come from the analysis data. Standard errors cluster by author and paper.
 adjustment <- ssc(K.adj = FALSE, G.adj = FALSE, t.df = "min")
 cluster <- vcov_cluster(~ author_id + work_id, ssc = adjustment, vcov_fix = FALSE)
 
@@ -34,8 +34,11 @@ baseline <- outcome ~ idr_c + idr_rao_c + log_refs + log_team_h + age2 | author_
 models <- list(Base = estimate(baseline, papers))
 controls <- c("log_coauthors", "log_papers", "log_training_h", "log_training_citations", "early_idr")
 for (control in controls) {
-    papers[, early_interaction := idr_c * early[[control]][early_row]]
+    background <- early[[control]][early_row]
+    papers[, early_interaction := idr_c * (background - mean(background))]
+    rm(background)
     models[[control]] <- estimate(outcome ~ idr_c + idr_rao_c + log_refs + log_team_h + age2 + early_interaction
                                  | author_id + paper_year, papers)
 }
 print(models)
+print(c(observations = nrow(papers), authors = uniqueN(papers$author_id), papers = uniqueN(papers$work_id)))

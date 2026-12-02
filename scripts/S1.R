@@ -1,4 +1,4 @@
-# Table A1. Paper interdisciplinarity and early collaboration diversity
+# Table S1. Paper interdisciplinarity and early collaboration diversity
 library(arrow)
 library(data.table)
 library(fixest)
@@ -19,7 +19,7 @@ papers[, `:=`(domain_id = authors$domain_id[author_row],
              rao_c = authors$rao[author_row] - 0.0408484598325962)]
 rm(author_row)
 
-# All models use paper weights and cluster by author and paper.
+# Weights come from the analysis data. Standard errors cluster by author and paper.
 adjustment <- ssc(K.adj = FALSE, G.adj = FALSE, t.df = "min")
 cluster <- vcov_cluster(~ author_id + work_id, ssc = adjustment, vcov_fix = FALSE)
 
@@ -33,9 +33,11 @@ estimate <- function(formula, data) {
 
 domains <- c(Pooled = NA, Physical = 1L, Life = 2L, Health = 3L, Social = 4L)
 models <- list()
+sample_sizes <- list()
 for (label in names(domains)) {
     id <- domains[[label]]
     sample <- if (is.na(id)) papers else papers[domain_id == id]
+    sample_sizes[[label]] <- c(observations = nrow(sample), authors = uniqueN(sample$author_id), papers = uniqueN(sample$work_id))
 
     # Early diversity is constant within author, so its model uses debut-year fixed effects.
     models[[label]] <- list(
@@ -47,3 +49,9 @@ for (label in names(domains)) {
     rm(sample)
 }
 print(models)
+print(do.call(rbind, sample_sizes))
+
+# Report changes in percentage points at the increments used in the text.
+print(c(PD_share = mean(papers$outcome),
+        pp_per_0.10_in_I = 10 * coef(models$Pooled$paper_idr)[["idr_c"]],
+        pp_per_0.01_in_d = coef(models$Pooled$early_diversity)[["rao_c"]]))

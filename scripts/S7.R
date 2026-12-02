@@ -1,4 +1,4 @@
-# Table A7. Fixed five- and ten-year citation windows
+# Table S7. Fixed five- and ten-year citation windows
 library(arrow)
 library(data.table)
 library(fixest)
@@ -11,7 +11,7 @@ files <- list.files(file.path(data_dir, "main"), "[.]parquet$", full.names = TRU
 papers <- rbindlist(lapply(files, read_parquet))
 stopifnot(nrow(papers) == 100304404L)
 papers[, `:=`(author_id = as.numeric(author_id), work_id = as.numeric(work_id))]
-# All models use paper weights and cluster by author and paper.
+# Weights come from the analysis data. Standard errors cluster by author and paper.
 adjustment <- ssc(K.adj = FALSE, G.adj = FALSE, t.df = "min")
 cluster <- vcov_cluster(~ author_id + work_id, ssc = adjustment, vcov_fix = FALSE)
 
@@ -45,6 +45,7 @@ for (window in names(windows)) {
     sample <- rbindlist(list(sample, extra), use.names = TRUE)
     rm(labels, authors, label_row, keep, extra)
     stopifnot(nrow(sample) == expected[[window]])
+    print(c(observations = nrow(sample), authors = uniqueN(sample$author_id), papers = uniqueN(sample$work_id)))
 
     models[[paste0("Fixed_", window)]] <- estimate(outcome ~ idr_c + idr_rao_c + log_refs + log_team_h + age2
                                                 | author_id + paper_year, sample)

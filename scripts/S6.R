@@ -1,4 +1,4 @@
-# Table A6. Paper subfield fixed effects
+# Table S6. Paper subfield fixed effects
 library(arrow)
 library(data.table)
 library(fixest)
@@ -12,7 +12,7 @@ papers <- rbindlist(lapply(files, read_parquet))
 stopifnot(nrow(papers) == 100304404L)
 papers[, `:=`(author_id = as.numeric(author_id), work_id = as.numeric(work_id))]
 
-# All models use paper weights and cluster by author and paper.
+# Weights come from the analysis data. Standard errors cluster by author and paper.
 adjustment <- ssc(K.adj = FALSE, G.adj = FALSE, t.df = "min")
 cluster <- vcov_cluster(~ author_id + work_id, ssc = adjustment, vcov_fix = FALSE)
 
@@ -31,3 +31,4 @@ models <- list(
                             | author_id + paper_year + subfield_id, papers)
 )
 print(models)
+print(c(observations = nrow(papers), authors = uniqueN(papers$author_id), papers = uniqueN(papers$work_id)))
